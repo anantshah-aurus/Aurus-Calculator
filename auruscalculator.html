@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aurus Investments Tax Calculator</title>
+    <style>
+        :root {
+            /* Updated to a more visible, vibrant Blue Theme */
+            --primary-gradient: linear-gradient(135deg, #003366 0%, #0056b3 100%);
+            --primary-solid: #004080; 
+            --white: #ffffff;
+            --bg-color: #f0f4f8;
+            --text-dark: #2d3748;
+            --text-light: #718096;
+            --accent-green: #27ae60;
+            --accent-red: #e53e3e;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            color: var(--primary-solid);
+        }
+        header h1 { font-size: 2rem; margin-bottom: 5px; }
+        header p { color: var(--text-light); }
+
+        .container {
+            width: 100%;
+            max-width: 950px;
+            background: var(--white);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .section {
+            flex: 1;
+            min-width: 350px;
+            padding: 30px;
+        }
+
+        .left-panel { border-right: 1px solid #e2e8f0; }
+        .right-panel { background: #f8fafc; display: flex; flex-direction: column; justify-content: center; }
+
+        h2 {
+            font-size: 1.2rem;
+            color: var(--primary-solid);
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        /* Form Inputs */
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; }
+        
+        .input-wrapper { position: relative; }
+        .input-wrapper span {
+            position: absolute;
+            left: 15px; top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+            font-weight: bold;
+        }
+
+        /* Changed type to text to allow commas */
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 12px 12px 35px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            transition: all 0.2s;
+            outline: none;
+            font-weight: 500;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-solid);
+            box-shadow: 0 0 0 3px rgba(0, 64, 128, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex; align-items: center; margin-bottom: 15px;
+            padding: 10px; background: #f1f5f9; border-radius: 8px;
+        }
+        .checkbox-group input { width: 18px; height: 18px; margin-right: 12px; accent-color: var(--primary-solid); }
+
+        /* Analysis Box */
+        .analysis-box {
+            margin-top: 20px;
+            background: #ebf8ff;
+            border-left: 4px solid var(--primary-solid);
+            padding: 15px;
+            border-radius: 4px;
+        }
+        .tip-list li {
+            list-style: none; font-size: 0.9rem; margin-bottom: 8px;
+            padding-left: 20px; position: relative;
+        }
+        .tip-list li::before { content: "✓"; color: var(--primary-solid); position: absolute; left: 0; font-weight: bold; }
+
+        /* Results Design */
+        .result-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            border: 1px solid #edf2f7;
+        }
+
+        .result-row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem; }
+        .result-row.total {
+            margin-top: 15px; padding-top: 15px; border-top: 2px dashed #cbd5e0;
+            font-weight: 800; font-size: 1.2rem; color: var(--primary-solid);
+        }
+
+        /* Visual Bar Feature */
+        .visual-bar-container {
+            height: 24px;
+            width: 100%;
+            background: #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            margin-top: 10px;
+        }
+        .bar-tax { background: var(--accent-red); width: 0%; transition: width 0.5s; }
+        .bar-income { background: var(--accent-green); width: 0%; transition: width 0.5s; }
+        .legend { display: flex; justify-content: space-between; font-size: 0.75rem; margin-top: 5px; color: var(--text-light); }
+
+        /* Ad Slot */
+        .ad-slot {
+            width: 100%; max-width: 950px; height: 100px;
+            background: #e2e8f0; margin-top: 30px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            border: 2px dashed #cbd5e0; color: #a0aec0; letter-spacing: 1px;
+        }
+
+        @media (max-width: 768px) { .container { flex-direction: column; } .left-panel { border-right: none; border-bottom: 1px solid #e2e8f0; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>AURUS INVESTMENTS</h1>
+        <p>Advanced Tax Calculator 
+        <br>(FY 2025-26 New Regime)</p>
+    </header>
+
+    <div class="container">
+        <div class="section left-panel">
+            <h2>Income Details</h2>
+            
+            <div class="form-group">
+                <label>Annual Gross Income</label>
+                <div class="input-wrapper">
+                    <span>₹</span>
+                    <input type="text" id="income" placeholder="15,00,000" onkeyup="formatInput(this)">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Other Income</label>
+                <div class="input-wrapper">
+                    <span>₹</span>
+                    <input type="text" id="otherIncome" placeholder="0" onkeyup="formatInput(this)">
+                </div>
+            </div>
+
+            <h2>Tax Saving (Deductions)</h2>
+            
+            <div class="checkbox-group">
+                <input type="checkbox" id="stdDeduction" checked onchange="calculateTax()">
+                <label for="stdDeduction" style="margin:0; cursor:pointer;">Standard Deduction (₹75,000)</label>
+            </div>
+
+            <div class="form-group">
+                <label>Employer NPS (80CCD(2))</label>
+                <div class="input-wrapper">
+                    <span>₹</span>
+                    <input type="text" id="nps" placeholder="Employer Contribution" onkeyup="formatInput(this)">
+                </div>
+            </div>
+
+            <div class="analysis-box">
+                <h3 style="font-size:0.95rem; margin-bottom:10px; color:var(--primary-solid);">📊 Aurus Analysis</h3>
+                <ul class="tip-list" id="analysisList">
+                    <li>Enter details to view tax analysis.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section right-panel">
+            <h2>Estimated Tax Liability</h2>
+
+            <div class="result-card">
+                <div class="result-row">
+                    <span>Gross Income</span>
+                    <span id="displayGross">₹0</span>
+                </div>
+                <div class="result-row">
+                    <span>Total Deductions</span>
+                    <span id="displayDeductions" style="color: var(--accent-green);">- ₹0</span>
+                </div>
+                <div class="result-row" style="font-weight:600; color:#4a5568;">
+                    <span>Taxable Income</span>
+                    <span id="displayTaxable">₹0</span>
+                </div>
+                
+                <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 15px 0;">
+
+                <div class="result-row">
+                    <span>Base Tax</span>
+                    <span id="displayBaseTax">₹0</span>
+                </div>
+                <div class="result-row">
+                    <span>Cess (4%)</span>
+                    <span id="displayCess">₹0</span>
+                </div>
+                
+                <div class="result-row total">
+                    <span>Total Tax Payable</span>
+                    <span id="displayTotal">₹0</span>
+                </div>
+            </div>
+
+            <div style="background:white; padding:20px; border-radius:12px; box-shadow:0 4px 6px rgba(0,0,0,0.05);">
+                <div class="result-row" style="margin-bottom:5px; font-weight:700;">
+                    <span>Take Home (Annual)</span>
+                    <span id="displayTakeHome" style="color: var(--primary-solid);">₹0</span>
+                </div>
+                
+                <div class="visual-bar-container">
+                    <div id="barTax" class="bar-tax"></div>
+                    <div id="barIncome" class="bar-income"></div>
+                </div>
+                <div class="legend">
+                    <span style="color:var(--accent-red)">■ Tax</span>
+                    <span style="color:var(--accent-green)">■ Take Home</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="ad-slot">
+       Contact : 93091 37564<br>
+       For Advertisement Slot
+    </div>
+
+    <script>
+        // Formatter for Display (Indian System: 1,00,000)
+        function formatIndianNumber(num) {
+            if (isNaN(num)) return "0";
+            return num.toLocaleString('en-IN');
+        }
+
+        // Helper to get raw number from formatted input string
+        function getRawValue(val) {
+            if (!val) return 0;
+            return parseFloat(val.replace(/,/g, '')) || 0;
+        }
+
+        // Real-time Input Formatting
+        function formatInput(input) {
+            // 1. Get current cursor position
+            let originalVal = input.value;
+            let cursorPosition = input.selectionStart;
+            
+            // 2. Clean non-numbers
+            let rawStr = originalVal.replace(/[^0-9]/g, '');
+            
+            if (rawStr === '') {
+                input.value = '';
+                calculateTax();
+                return;
+            }
+
+            // 3. Format
+            let rawNum = parseFloat(rawStr);
+            let formatted = rawNum.toLocaleString('en-IN');
+            
+            // 4. Set value back
+            input.value = formatted;
+            
+            // 5. Trigger calculation
+            calculateTax();
+        }
+
+        function calculateTax() {
+            // Get raw values removing commas
+            const income = getRawValue(document.getElementById('income').value);
+            const otherIncome = getRawValue(document.getElementById('otherIncome').value);
+            const nps = getRawValue(document.getElementById('nps').value);
+            const stdDeductionChecked = document.getElementById('stdDeduction').checked;
+            
+            const stdDeductionAmount = stdDeductionChecked ? 75000 : 0;
+            const grossIncome = income + otherIncome;
+            const totalDeductions = stdDeductionAmount + nps;
+            
+            let taxableIncome = grossIncome - totalDeductions;
+            if (taxableIncome < 0) taxableIncome = 0;
+
+            // --- Tax Calculation Logic (FY 2025-26) ---
+            let tax = 0;
+            
+            // Simple Slab Logic
+            if (taxableIncome > 2400000) {
+                tax += (taxableIncome - 2400000) * 0.30 + 40000 * 0.25 + 400000 * 0.20 + 400000 * 0.15 + 400000 * 0.10 + 400000 * 0.05;
+            } else if (taxableIncome > 2000000) {
+                tax += (taxableIncome - 2000000) * 0.25 + 400000 * 0.20 + 400000 * 0.15 + 400000 * 0.10 + 400000 * 0.05;
+            } else if (taxableIncome > 1600000) {
+                tax += (taxableIncome - 1600000) * 0.20 + 400000 * 0.15 + 400000 * 0.10 + 400000 * 0.05;
+            } else if (taxableIncome > 1200000) {
+                tax += (taxableIncome - 1200000) * 0.15 + 400000 * 0.10 + 400000 * 0.05;
+            } else if (taxableIncome > 800000) {
+                tax += (taxableIncome - 800000) * 0.10 + 400000 * 0.05;
+            } else if (taxableIncome > 400000) {
+                tax += (taxableIncome - 400000) * 0.05;
+            }
+
+            // Rebate u/s 87A
+            if (taxableIncome <= 1200000) {
+                tax = 0;
+            } else {
+                // Marginal Relief (If tax > income exceeding 12L)
+                let excessIncome = taxableIncome - 1200000;
+                if (tax > excessIncome) {
+                    tax = excessIncome;
+                }
+            }
+
+            const cess = tax * 0.04;
+            const totalTax = tax + cess;
+            const takeHome = grossIncome - totalTax;
+
+            // --- Update UI ---
+            document.getElementById('displayGross').innerText = "₹" + formatIndianNumber(grossIncome);
+            document.getElementById('displayDeductions').innerText = "- ₹" + formatIndianNumber(totalDeductions);
+            document.getElementById('displayTaxable').innerText = "₹" + formatIndianNumber(taxableIncome);
+            document.getElementById('displayBaseTax').innerText = "₹" + formatIndianNumber(Math.floor(tax));
+            document.getElementById('displayCess').innerText = "₹" + formatIndianNumber(Math.floor(cess));
+            document.getElementById('displayTotal').innerText = "₹" + formatIndianNumber(Math.floor(totalTax));
+            document.getElementById('displayTakeHome').innerText = "₹" + formatIndianNumber(Math.floor(takeHome));
+
+            // Update Visual Bar
+            if (grossIncome > 0) {
+                let taxPercent = (totalTax / grossIncome) * 100;
+                let homePercent = 100 - taxPercent;
+                document.getElementById('barTax').style.width = taxPercent + "%";
+                document.getElementById('barIncome').style.width = homePercent + "%";
+            } else {
+                document.getElementById('barTax').style.width = "0%";
+                document.getElementById('barIncome').style.width = "0%";
+            }
+
+            updateAnalysis(taxableIncome, nps, totalTax, grossIncome);
+        }
+
+        function updateAnalysis(taxableIncome, nps, totalTax, grossIncome) {
+            const list = document.getElementById('analysisList');
+            list.innerHTML = ''; 
+
+            if (grossIncome === 0) {
+                list.innerHTML = `<li>Start typing your income...</li>`;
+                return;
+            }
+
+            if (totalTax === 0) {
+                list.innerHTML += `<li><strong>Tax Free!</strong> Your income is effectively tax-free under the New Regime limits.</li>`;
+            } else {
+                let taxRate = ((totalTax/grossIncome)*100).toFixed(1);
+                list.innerHTML += `<li>Your effective tax rate is <strong>${taxRate}%</strong> of your gross income.</li>`;
+            }
+
+            if (nps === 0) {
+                list.innerHTML += `<li><strong>Save Tax:</strong> Contribute to NPS via employer (up to 10% of Salary). This is one of the few deductions allowed in New Regime.</li>`;
+            }
+        }
+    </script>
+</body>
+</html>
